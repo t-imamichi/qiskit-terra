@@ -1134,17 +1134,19 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
         base_z, base_x, base_phase = cls._from_array(z, x, phase)
         return cls(BasePauli(base_z, base_x, base_phase))
 
-    def _noncommutation_graph(self, qubit_wise):
-        """Create an edge list representing the non-commutation graph (Pauli Graph).
+    def _noncommutation_edge_blocks(self, qubit_wise):
+        """Generate the edges of the non-commutation graph (Pauli Graph) in blocks.
 
-        An edge (i, j) is present if i and j are not commutable.
+        An edge (i, j) with i < j is present if i and j are not commutable. The edges are generated
+        in row-major order, one block of rows at a time, so the caller never needs to hold all of
+        them at once.
 
         Args:
             qubit_wise (bool): whether the commutation rule is applied to the whole operator,
                 or on a per-qubit basis.
 
-        Returns:
-            list[tuple[int,int]]: A list of pairs of indices of the PauliList that are not commutable.
+        Yields:
+            list[tuple[int,int]]: Pairs of indices of the PauliList that are not commutable.
         """
         # Compute the pairwise counts as matrix products, so that no temporary array has a qubit
         # dimension.  The counts are integers below 2**24, so float32 represents them exactly.
@@ -1157,25 +1159,27 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
             z_only = z * (1 - x)
             non_identity = x_only + y + z_only
         num_paulis = self.size
-        # 'adjacency_mat[i, j]' is True iff Paulis 'i' and 'j' do not commute in the given strategy.
-        adjacency_mat = np.empty((num_paulis, num_paulis), dtype=bool)
-        # Process rows in blocks to bound the size of the floating-point temporaries.
+        columns = np.arange(num_paulis)
+        # Process rows in blocks to bound the size of the temporaries.
         block = 1024
         for start in range(0, num_paulis, block):
             rows = slice(start, start + block)
+            # 'adjacency[i, j]' is True iff Paulis 'start + i' and 'j' do not commute in the given
+            # strategy.
             if qubit_wise:
                 # The Paulis don't commute qubit-wise iff some qubit has two different non-identity
                 # letters, that is, iff fewer qubits match than are non-identity in both.
                 both_non_identity = non_identity[rows] @ non_identity.T
                 same_letter = x_only[rows] @ x_only.T + y[rows] @ y.T + z_only[rows] @ z_only.T
-                adjacency_mat[rows] = both_non_identity > same_letter
+                adjacency = both_non_identity > same_letter
             else:
                 # The Paulis anticommute iff their symplectic inner product is odd.
                 symplectic = x[rows] @ z.T + z[rows] @ x.T
-                adjacency_mat[rows] = np.remainder(symplectic, 2) == 1
-        # Convert into list where tuple elements are non-commuting operators.  We only want to
-        # results from one triangle to avoid symmetric duplications.
-        return list(zip(*np.where(np.triu(adjacency_mat, k=1))))
+                adjacency = np.remainder(symplectic, 2) == 1
+            # Keep only the upper triangle to avoid symmetric duplications.
+            adjacency &= columns > columns[rows, None]
+            row_indices, column_indices = np.nonzero(adjacency)
+            yield list(zip((row_indices + start).tolist(), column_indices.tolist()))
 
     def noncommutation_graph(self, qubit_wise: bool) -> rx.PyGraph:
         """Create the non-commutation graph of this PauliList.
@@ -1193,10 +1197,10 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
                 indicating a non-commutation relation. Each node will hold the index of the Pauli
                 term it corresponds to in its data. The edges of the graph hold no data.
         """
-        edges = self._noncommutation_graph(qubit_wise)
         graph = rx.PyGraph()
         graph.add_nodes_from(range(self.size))
-        graph.add_edges_from_no_data(edges)
+        for edges in self._noncommutation_edge_blocks(qubit_wise):
+            graph.add_edges_from_no_data(edges)
         return graph
 
     def _commuting_groups(self, qubit_wise: bool) -> dict[int, list[int]]:
