@@ -2181,6 +2181,22 @@ class TestPauliListMethods(QiskitTestCase):
         actual = {tuple(sorted(edge)) for edge in graph.edge_list()}
         self.assertEqual(actual, expected)
 
+    @combine(qubit_wise=[True, False])
+    def test_group_commuting_matches_graph_coloring(self, qubit_wise):
+        """Test that the groups are the greedy coloring of the non-commutation graph."""
+        rng = np.random.default_rng(2026)
+        # Few distinct Paulis, so that many Paulis have the same degree.
+        labels = ["".join(rng.choice(list("IXYZ"), 5)) for _ in range(20)] + ["IIIII"]
+        pauli_list = PauliList([labels[i] for i in rng.integers(0, len(labels), 1100)])
+
+        graph = pauli_list.noncommutation_graph(qubit_wise=qubit_wise)
+        expected = {}
+        for index, color in rx.graph_greedy_color(graph).items():
+            expected.setdefault(color, []).append(index)
+
+        actual = pauli_list._commuting_groups(qubit_wise)
+        self.assertEqual(list(actual.items()), list(expected.items()))
+
     def test_group_qubit_wise_commuting(self):
         """Test grouping qubit-wise commuting operators"""
 

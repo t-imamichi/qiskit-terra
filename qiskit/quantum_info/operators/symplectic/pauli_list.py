@@ -29,6 +29,9 @@ from qiskit.quantum_info.operators.symplectic.base_pauli import BasePauli
 from qiskit.quantum_info.operators.symplectic.clifford import Clifford
 from qiskit.quantum_info.operators.symplectic.pauli import Pauli
 
+# The number of rows of the non-commutation matrix that are computed at a time.
+_NONCOMMUTATION_BLOCK_SIZE = 1024
+
 
 class PauliList(BasePauli, LinearMixin, GroupMixin):
     r"""List of N-qubit Pauli operators.
@@ -1134,6 +1137,47 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
         base_z, base_x, base_phase = cls._from_array(z, x, phase)
         return cls(BasePauli(base_z, base_x, base_phase))
 
+    def _noncommutation_rows(self, qubit_wise):
+        """Return a function that computes rows of the non-commutation matrix.
+
+        Entry ``[i, j]`` of the matrix is ``True`` iff the Paulis ``i`` and ``j`` are not
+        commutable. The returned function takes a 1D array of row indices and returns the boolean
+        array of those rows, with one column for each Pauli.
+
+        Args:
+            qubit_wise (bool): whether the commutation rule is applied to the whole operator,
+                or on a per-qubit basis.
+
+        Returns:
+            Callable[[np.ndarray], np.ndarray]: The function that computes the selected rows.
+        """
+        # Compute the pairwise counts as matrix products, so that no temporary array has a qubit
+        # dimension.  The counts are integers below 2**24, so float32 represents them exactly.
+        x = self.x.astype(np.float32)
+        z = self.z.astype(np.float32)
+        if qubit_wise:
+            # One-hot encodings of the X, Y and Z letters on each qubit.
+            x_only = x * (1 - z)
+            y = x * z
+            z_only = z * (1 - x)
+            non_identity = x_only + y + z_only
+
+            def rows_of(rows):
+                # The Paulis don't commute qubit-wise iff some qubit has two different non-identity
+                # letters, that is, iff fewer qubits match than are non-identity in both.
+                both_non_identity = non_identity[rows] @ non_identity.T
+                same_letter = x_only[rows] @ x_only.T + y[rows] @ y.T + z_only[rows] @ z_only.T
+                return both_non_identity > same_letter
+
+        else:
+
+            def rows_of(rows):
+                # The Paulis anticommute iff their symplectic inner product is odd.
+                symplectic = x[rows] @ z.T + z[rows] @ x.T
+                return np.remainder(symplectic, 2) == 1
+
+        return rows_of
+
     def _noncommutation_edge_blocks(self, qubit_wise):
         """Generate the edges of the non-commutation graph (Pauli Graph) in blocks.
 
@@ -1148,36 +1192,13 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
         Yields:
             list[tuple[int,int]]: Pairs of indices of the PauliList that are not commutable.
         """
-        # Compute the pairwise counts as matrix products, so that no temporary array has a qubit
-        # dimension.  The counts are integers below 2**24, so float32 represents them exactly.
-        x = self.x.astype(np.float32)
-        z = self.z.astype(np.float32)
-        if qubit_wise:
-            # One-hot encodings of the X, Y and Z letters on each qubit.
-            x_only = x * (1 - z)
-            y = x * z
-            z_only = z * (1 - x)
-            non_identity = x_only + y + z_only
-        num_paulis = self.size
-        columns = np.arange(num_paulis)
-        # Process rows in blocks to bound the size of the temporaries.
-        block = 1024
-        for start in range(0, num_paulis, block):
-            rows = slice(start, start + block)
-            # 'adjacency[i, j]' is True iff Paulis 'start + i' and 'j' do not commute in the given
-            # strategy.
-            if qubit_wise:
-                # The Paulis don't commute qubit-wise iff some qubit has two different non-identity
-                # letters, that is, iff fewer qubits match than are non-identity in both.
-                both_non_identity = non_identity[rows] @ non_identity.T
-                same_letter = x_only[rows] @ x_only.T + y[rows] @ y.T + z_only[rows] @ z_only.T
-                adjacency = both_non_identity > same_letter
-            else:
-                # The Paulis anticommute iff their symplectic inner product is odd.
-                symplectic = x[rows] @ z.T + z[rows] @ x.T
-                adjacency = np.remainder(symplectic, 2) == 1
+        rows_of = self._noncommutation_rows(qubit_wise)
+        columns = np.arange(self.size)
+        for start in range(0, self.size, _NONCOMMUTATION_BLOCK_SIZE):
+            rows = columns[start : start + _NONCOMMUTATION_BLOCK_SIZE]
+            adjacency = rows_of(rows)
             # Keep only the upper triangle to avoid symmetric duplications.
-            adjacency &= columns > columns[rows, None]
+            adjacency &= columns > rows[:, None]
             row_indices, column_indices = np.nonzero(adjacency)
             yield list(zip((row_indices + start).tolist(), column_indices.tolist()))
 
@@ -1217,12 +1238,34 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
         Returns:
             dict[int, list[int]]: Dictionary of color indices mapping to a list of Pauli indices.
         """
-        graph = self.noncommutation_graph(qubit_wise)
-        # Keys in coloring_dict are nodes, values are colors
-        coloring_dict = rx.graph_greedy_color(graph)
+        # This is the greedy coloring of the non-commutation graph that ``rx.graph_greedy_color``
+        # computes with its default strategy, with the same result.  It works on blocks of rows of
+        # the non-commutation matrix, so neither the graph nor the full matrix is stored.
+        rows_of = self._noncommutation_rows(qubit_wise)
+        num_paulis = self.size
+        indices = np.arange(num_paulis)
+        degree = np.empty(num_paulis, dtype=np.int64)
+        for start in range(0, num_paulis, _NONCOMMUTATION_BLOCK_SIZE):
+            rows = indices[start : start + _NONCOMMUTATION_BLOCK_SIZE]
+            degree[rows] = np.count_nonzero(rows_of(rows), axis=1)
+        # Color the Paulis in order of decreasing degree.  A stable sort keeps the Paulis with equal
+        # degree in index order, which is the tie-breaking of rustworkx.
+        order = np.argsort(-degree, kind="stable")
+        colors = np.full(num_paulis, -1, dtype=np.int64)
+        num_colors = 0
         groups = defaultdict(list)
-        for idx, color in coloring_dict.items():
-            groups[color].append(idx)
+        for start in range(0, num_paulis, _NONCOMMUTATION_BLOCK_SIZE):
+            rows = order[start : start + _NONCOMMUTATION_BLOCK_SIZE]
+            for pauli, neighbors in zip(rows.tolist(), rows_of(rows)):
+                # Use the smallest color that no colored neighbor has.  Uncolored neighbors have
+                # the color -1, and are dropped.
+                neighbor_colors = colors[neighbors]
+                used = np.zeros(num_colors + 1, dtype=bool)
+                used[neighbor_colors[neighbor_colors >= 0]] = True
+                color = int(np.argmin(used))
+                num_colors = max(num_colors, color + 1)
+                colors[pauli] = color
+                groups[color].append(pauli)
         return groups
 
     def group_qubit_wise_commuting(self) -> list[PauliList]:

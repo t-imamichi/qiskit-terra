@@ -1,8 +1,9 @@
 ---
 performance:
   - |
-    Reduced the memory use of :meth:`.PauliList.noncommutation_graph`,
-    :meth:`.PauliList.group_commuting`, and the corresponding :class:`.SparsePauliOp` methods.
-    The temporary memory used to build the non-commutation graph no longer scales with the number
-    of qubits, and the edges are added to the graph in blocks.  For example, grouping 8000 random
-    Paulis on 100 qubits needed about 18 GB, and now needs about 1.2 GB.
+    Reduced the memory use and run time of :meth:`.PauliList.group_commuting` and
+    :meth:`.SparsePauliOp.group_commuting`, and the memory use of
+    :meth:`.PauliList.noncommutation_graph` and :meth:`.SparsePauliOp.noncommutation_graph`.
+    The temporary memory no longer scales with the number of qubits, and the grouping methods no
+    longer build the non-commutation graph.  The groups are the same as before.  For example,
+    grouping 8000 random Paulis on 100 qubits needed about 18 GB, and now needs about 0.1 GB.
