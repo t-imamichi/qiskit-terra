@@ -1146,21 +1146,33 @@ class PauliList(BasePauli, LinearMixin, GroupMixin):
         Returns:
             list[tuple[int,int]]: A list of pairs of indices of the PauliList that are not commutable.
         """
-        # convert a Pauli operator into int vector where {I: 0, X: 2, Y: 3, Z: 1}
-        mat1 = np.array(
-            [op.z + 2 * op.x for op in self],
-            dtype=np.int8,
-        )
-        mat2 = mat1[:, None]
-        # This is 0 (false-y) iff one of the operators is the identity and/or both operators are the
-        # same.  In other cases, it is non-zero (truth-y).
-        qubit_anticommutation_mat = (mat1 * mat2) * (mat1 - mat2)
-        # 'adjacency_mat[i, j]' is True iff Paulis 'i' and 'j' do not commute in the given strategy.
+        # Compute the pairwise counts as matrix products, so that no temporary array has a qubit
+        # dimension.  The counts are integers below 2**24, so float32 represents them exactly.
+        x = self.x.astype(np.float32)
+        z = self.z.astype(np.float32)
         if qubit_wise:
-            adjacency_mat = np.logical_or.reduce(qubit_anticommutation_mat, axis=2)
-        else:
-            # Don't commute if there's an odd number of element-wise anti-commutations.
-            adjacency_mat = np.logical_xor.reduce(qubit_anticommutation_mat, axis=2)
+            # One-hot encodings of the X, Y and Z letters on each qubit.
+            x_only = x * (1 - z)
+            y = x * z
+            z_only = z * (1 - x)
+            non_identity = x_only + y + z_only
+        num_paulis = self.size
+        # 'adjacency_mat[i, j]' is True iff Paulis 'i' and 'j' do not commute in the given strategy.
+        adjacency_mat = np.empty((num_paulis, num_paulis), dtype=bool)
+        # Process rows in blocks to bound the size of the floating-point temporaries.
+        block = 1024
+        for start in range(0, num_paulis, block):
+            rows = slice(start, start + block)
+            if qubit_wise:
+                # The Paulis don't commute qubit-wise iff some qubit has two different non-identity
+                # letters, that is, iff fewer qubits match than are non-identity in both.
+                both_non_identity = non_identity[rows] @ non_identity.T
+                same_letter = x_only[rows] @ x_only.T + y[rows] @ y.T + z_only[rows] @ z_only.T
+                adjacency_mat[rows] = both_non_identity > same_letter
+            else:
+                # The Paulis anticommute iff their symplectic inner product is odd.
+                symplectic = x[rows] @ z.T + z[rows] @ x.T
+                adjacency_mat[rows] = np.remainder(symplectic, 2) == 1
         # Convert into list where tuple elements are non-commuting operators.  We only want to
         # results from one triangle to avoid symmetric duplications.
         return list(zip(*np.where(np.triu(adjacency_mat, k=1))))

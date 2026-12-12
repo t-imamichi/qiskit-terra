@@ -2157,6 +2157,30 @@ class TestPauliListMethods(QiskitTestCase):
 
         self.assertTrue(rx.is_isomorphic(graph, expected))
 
+    @combine(qubit_wise=[True, False])
+    def test_noncommutation_graph_large(self, qubit_wise):
+        """Test noncommutation graph against an element-wise reference for many Paulis."""
+        rng = np.random.default_rng(2026)
+        labels = ["".join(rng.choice(list("IXYZ"), 5)) for _ in range(1100)]
+        labels[0] = "IIIII"
+        labels[1] = labels[2]
+        pauli_list = PauliList(labels)
+        pauli_list.phase = rng.integers(0, 4, len(pauli_list))
+
+        # Encode each qubit as {I: 0, Z: 1, X: 2, Y: 3}; the product below is nonzero exactly
+        # where both letters are non-identity and different.
+        vec = pauli_list.z.astype(int) + 2 * pauli_list.x.astype(int)
+        mismatch = (vec[:, None] * vec[None, :]) * (vec[:, None] - vec[None, :]) != 0
+        if qubit_wise:
+            adjacency = mismatch.any(axis=2)
+        else:
+            adjacency = mismatch.sum(axis=2) % 2 == 1
+        expected = {(int(a), int(b)) for a, b in zip(*np.nonzero(np.triu(adjacency, k=1)))}
+
+        graph = pauli_list.noncommutation_graph(qubit_wise=qubit_wise)
+        actual = {tuple(sorted(edge)) for edge in graph.edge_list()}
+        self.assertEqual(actual, expected)
+
     def test_group_qubit_wise_commuting(self):
         """Test grouping qubit-wise commuting operators"""
 
