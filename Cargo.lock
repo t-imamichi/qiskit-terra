@@ -479,7 +479,7 @@ version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71958f69fb2de856c5dd51ac9377e986ca1aa5919f931bf5395a807277f889a0"
 dependencies = [
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -1093,9 +1093,9 @@ checksum = "e17592d60ebacc7d5e169f4663c5f84f9161cc90328abcfe8456f41e4dfcb284"
 
 [[package]]
 name = "indexmap"
-version = "2.14.2"
+version = "2.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc4e190f5d26ca7051642629da2c52fc03bde85a03197c99408dcd291734c855"
+checksum = "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
 dependencies = [
  "equivalent",
  "hashbrown 0.17.1",
@@ -1139,9 +1139,9 @@ dependencies = [
 
 [[package]]
 name = "itertools"
-version = "0.15.0"
+version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b4baf93f58d4425749ca49a51c50ebab072c5df6994d08fed93541c331481dc"
+checksum = "de7aab33a5f321dcd218eee5771b2b5fab21fcc09c39b40b7e2adb8fd882bfe8"
 dependencies = [
  "either",
 ]
@@ -1277,11 +1277,12 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "libmimalloc-sys"
-version = "0.1.49"
+version = "3.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
+checksum = "0c332fe7553efa50a4235f786c4d1c4f84c7d22ad125e0d5eeaaaf2bea28bbd2"
 dependencies = [
  "cc",
+ "rustversion",
 ]
 
 [[package]]
@@ -1351,11 +1352,12 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "mimalloc"
-version = "0.1.52"
+version = "3.7.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
+checksum = "e946aba5f3f43cc5637f603fb533f7506a17908d3a0a23a9c034892fb6602217"
 dependencies = [
  "libmimalloc-sys",
+ "rustversion",
 ]
 
 [[package]]
@@ -1569,7 +1571,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0a01a88a1d2f89d362475ad16f34de3994f7c86b12259236f5d33537b040bcd4"
 dependencies = [
  "byteorder",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "py_literal",
 ]
@@ -1580,7 +1582,7 @@ version = "0.4.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "35bd024e8b2ff75562e5f34e7f4905839deb4b22955ef5e73d2fea1b9813cb23"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "num-integer",
  "num-iter",
@@ -1593,6 +1595,16 @@ name = "num-bigint"
 version = "0.4.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
+name = "num-bigint"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93e7820bc0a80a0238e650327316f929ba18d5be054b647490a3a6a339f3e7c0"
 dependencies = [
  "num-integer",
  "num-traits",
@@ -1648,7 +1660,7 @@ version = "0.4.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-integer",
  "num-traits",
 ]
@@ -1939,7 +1951,7 @@ version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "102df7a3d46db9d3891f178dcc826dc270a6746277a9ae6436f8d29fd490a8e1"
 dependencies = [
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "num-traits",
  "pest",
@@ -1955,7 +1967,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "indexmap",
  "libc",
- "num-bigint",
+ "num-bigint 0.4.8",
  "num-complex",
  "num-traits",
  "once_cell",
@@ -2027,10 +2039,10 @@ version = "2.7.0-dev"
 dependencies = [
  "approx",
  "hashbrown 0.17.1",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "nalgebra 0.35.0",
  "ndarray",
- "num-bigint",
+ "num-bigint 0.5.1",
  "num-complex",
  "numpy",
  "pulp",
@@ -2065,7 +2077,7 @@ dependencies = [
  "anyhow",
  "cbindgen",
  "clap",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "qiskit-bindgen",
  "qiskit-cext-vtable",
  "qiskit-util",
@@ -2081,7 +2093,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "nalgebra 0.35.0",
  "ndarray",
- "num-bigint",
+ "num-bigint 0.5.1",
  "num-complex",
  "num-traits",
  "pyo3",
@@ -2095,7 +2107,7 @@ dependencies = [
  "rand 0.10.5",
  "rand_pcg",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
  "uuid",
 ]
 
@@ -2118,7 +2130,7 @@ dependencies = [
  "foldhash 0.2.0",
  "hashbrown 0.17.1",
  "indexmap",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "lexical-core",
  "lexical-write-float",
  "nalgebra 0.35.0",
@@ -2126,7 +2138,7 @@ dependencies = [
  "nom",
  "nom-language",
  "nom-unicode",
- "num-bigint",
+ "num-bigint 0.5.1",
  "num-complex",
  "num-traits",
  "numpy",
@@ -2138,7 +2150,7 @@ dependencies = [
  "rustworkx-core",
  "smallvec",
  "stacker",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
  "unicode-segmentation",
  "unicode-width",
  "uuid",
@@ -2150,7 +2162,7 @@ version = "2.7.0-dev"
 dependencies = [
  "approx",
  "hashbrown 0.17.1",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "nalgebra 0.35.0",
  "ndarray",
  "num-complex",
@@ -2165,7 +2177,7 @@ dependencies = [
  "rand_pcg",
  "rayon",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
  "uuid",
 ]
 
@@ -2177,7 +2189,7 @@ dependencies = [
  "bytemuck",
  "fixedbitset 0.5.9",
  "hashbrown 0.17.1",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "mem_dbg",
  "petgraph 0.8.3",
  "pyo3",
@@ -2187,7 +2199,7 @@ dependencies = [
  "rustworkx-core",
  "serde",
  "serde_json",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2201,7 +2213,7 @@ dependencies = [
  "qiskit-mir",
  "qiskit-passmanager",
  "qiskit-util",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2213,7 +2225,7 @@ dependencies = [
  "qiskit-mir",
  "qiskit-util",
  "rayon",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2226,7 +2238,7 @@ dependencies = [
  "qiskit-transpiler",
  "qiskit-util",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2245,7 +2257,7 @@ dependencies = [
  "rand 0.10.5",
  "rand_philox",
  "rustworkx-core",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2279,7 +2291,7 @@ name = "qiskit-qasm2"
 version = "2.7.0-dev"
 dependencies = [
  "hashbrown 0.17.1",
- "num-bigint",
+ "num-bigint 0.5.1",
  "pyo3",
  "qiskit-circuit",
 ]
@@ -2295,7 +2307,7 @@ dependencies = [
  "qiskit-circuit",
  "qiskit-util",
  "regex",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2307,7 +2319,7 @@ dependencies = [
  "hashbrown 0.17.1",
  "ndarray",
  "npyz",
- "num-bigint",
+ "num-bigint 0.5.1",
  "num-complex",
  "num-traits",
  "numpy",
@@ -2317,7 +2329,7 @@ dependencies = [
  "qiskit-util",
  "rayon",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
  "uuid",
 ]
 
@@ -2330,7 +2342,7 @@ dependencies = [
  "fixedbitset 0.5.9",
  "foldhash 0.2.0",
  "hashbrown 0.17.1",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "nalgebra 0.35.0",
  "ndarray",
  "ndarray-einsum",
@@ -2344,7 +2356,7 @@ dependencies = [
  "rand_distr",
  "rand_pcg",
  "rayon",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2357,7 +2369,7 @@ dependencies = [
  "faer",
  "fixedbitset 0.5.9",
  "hashbrown 0.17.1",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "nalgebra 0.35.0",
  "ndarray",
  "num-complex",
@@ -2377,7 +2389,7 @@ dependencies = [
  "rustworkx-core",
  "smallvec",
  "tempfile",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2391,7 +2403,7 @@ dependencies = [
  "foldhash 0.2.0",
  "hashbrown 0.17.1",
  "indexmap",
- "itertools 0.15.0",
+ "itertools 0.16.0",
  "nalgebra 0.35.0",
  "ndarray",
  "num-complex",
@@ -2407,7 +2419,7 @@ dependencies = [
  "rayon-cond",
  "rustworkx-core",
  "smallvec",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
  "thread_local",
  "uuid",
 ]
@@ -2421,7 +2433,7 @@ dependencies = [
  "mimalloc",
  "num-complex",
  "pyo3",
- "thiserror 2.0.21",
+ "thiserror 2.0.30",
 ]
 
 [[package]]
@@ -2542,9 +2554,9 @@ dependencies = [
 
 [[package]]
 name = "rand_philox"
-version = "0.2.2"
+version = "0.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c320ebe803f035edeb8355eaf8972981a18d7e3e78e33e06f96dca314be53f6e"
+checksum = "233eec32fef56d9902c8ff335fc50017ec72cc08a2ee211c718a756a4611e28b"
 dependencies = [
  "rand_core 0.10.1",
 ]
@@ -3015,11 +3027,11 @@ dependencies = [
 
 [[package]]
 name = "thiserror"
-version = "2.0.21"
+version = "2.0.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09e52cb86a36cede5cb101bf8908837b3e4c6e5e59fe7fd85c23fb56200d189e"
+checksum = "e72bd5725cd8a3a56d81a92de131c7ee547b4197a9936e3002faa58f2ab4fbf9"
 dependencies = [
- "thiserror-impl 2.0.21",
+ "thiserror-impl 2.0.30",
 ]
 
 [[package]]
@@ -3035,13 +3047,14 @@ dependencies = [
 
 [[package]]
 name = "thiserror-impl"
-version = "2.0.21"
+version = "2.0.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fe5197923287db20a58125f0bc85c062f7f2c892de97b18c356f9efb14b28524"
+checksum = "8ae202eebd806adbad2b4f062a93543f8994f95f6fb710b3a6a57b4b1a3f6b38"
 dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+ "unicode-ident",
 ]
 
 [[package]]
@@ -3130,14 +3143,24 @@ checksum = "06abde3611657adf66d383f00b093d7faecc7fa57071cce2578660c9f1010821"
 
 [[package]]
 name = "uuid"
-version = "1.29.3"
+version = "1.30.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c14b15dffa2f4bd712103e857140aa04a4f2ff6e955c77d7eb8e53ee02a3b64"
+checksum = "22fba122fa19a06b197404c06a270ca3f71336b6be37e3caacbb1f8060bd844b"
 dependencies = [
  "getrandom 0.4.3",
  "js-sys",
  "rand 0.10.5",
+ "uuid-rng-internal",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "uuid-rng-internal"
+version = "1.30.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a2c75f4744a3b7d07c79642eee6187eadfda91debb219b8d95d535aff7db91e9"
+dependencies = [
+ "rand 0.10.5",
 ]
 
 [[package]]
